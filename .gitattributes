@@ -1,0 +1,9 @@
+# Texto com fim de linha normalizado; arquivos binários nunca são alterados pelo git.
+* text=auto
+*.glb binary
+*.wasm binary
+*.woff binary
+*.woff2 binary
+*.jpg binary
+*.png binary
+*.ico binary

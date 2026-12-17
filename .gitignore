@@ -47,7 +47,7 @@ next-env.d.ts
 modelos-originais/
 
 # prints para revisão
-prints/
+/prints/
 
 # prints do site de referência (não são deste projeto)
 referencias/
