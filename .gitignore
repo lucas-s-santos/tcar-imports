@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# vídeos de referência (pesados)
+*.mp4
+
+# modelos originais sem tratamento (pesados, não vão para o site)
+modelos-originais/
+
+# prints para revisão
+prints/
+
+# prints do site de referência (não são deste projeto)
+referencias/

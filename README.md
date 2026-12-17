@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TCAR Concept
 
-## Getting Started
+Redesign **conceito não oficial** da TCAR Imports (loja de carros de luxo do Tatuapé/SP), feito por Lucas Silva como projeto de portfólio.
 
-First, run the development server:
+Landing page 3D com showroom, configurador de pintura, corrida de 0 a 100, túnel de vento, vista de cima da coleção, agendamento de test drive (só demonstração, nada é enviado) e footer com letras 3D.
+
+## Stack
+
+Next.js (App Router) · TypeScript · Tailwind CSS · React Three Fiber + drei · GSAP · Lenis
+
+## Rodando
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Créditos dos modelos 3D (CC BY 4.0)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Os modelos foram simplificados, comprimidos e ganharam pintura nova.
 
-## Learn More
+- "2023 Ferrari SF90 XX Stradale" por Ddiaz Design: https://sketchfab.com/3d-models/2023-ferrari-sf90-xx-stradale-2c80c667232544649328cf3589921bcd
+- "Porsche 911 GT3" por ChevroletSS: https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792
+- "Lamborghini Revuelto" por Anatolian Studios: https://sketchfab.com/3d-models/lamborghini-revuelto-099b60042519463ead19ce054d479724
+- "mclaren-senna free" por techwithanass: https://sketchfab.com/3d-models/mclaren-senna-free-a79094c48a684c0faf0c67276cc7fadd
+- "BMW m4 CSL 2023" por Black Snow: https://sketchfab.com/3d-models/bmw-m4-csl-2023-26d05968e63b4fc28205cbb9abb0ea41
 
-To learn more about Next.js, take a look at the following resources:
+Licença: https://creativecommons.org/licenses/by/4.0/
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Este projeto não tem relação oficial com a TCAR Imports nem com as montadoras citadas.

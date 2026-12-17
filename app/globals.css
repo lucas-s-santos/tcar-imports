@@ -1,26 +1,53 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink: #07080a;
+  --color-gold: #c9a227;
+  --color-gold-soft: #e3c766;
+  --color-smoke: #8d8f94;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Versão larga da Archivo, usada nos títulos e na marca. */
+@utility font-wide {
+  font-stretch: 125%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-ink);
+  color: #f2f2f0;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  /* clip (e não hidden): corta o que vaza para os lados sem virar uma "caixa de rolagem".
+     Com hidden, o sticky do cenário 3D parava de funcionar quando a rolagem era travada. */
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+
+/* Loader: o carro começa "apagado" (traço escondido) e as letras escondidas. */
+.loader-logo [data-draw] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.loader-logo [data-letters] {
+  opacity: 0;
+  transform: translateY(0.35em);
+}
+
+/* Texto que sobe e aparece (nome grande da coleção). */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
