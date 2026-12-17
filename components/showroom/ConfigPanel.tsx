@@ -3,7 +3,14 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import type { Car } from "@/lib/cars";
-import { WALL_OPTIONS, type CarConfig } from "@/lib/configurator";
+import {
+  CALIPER_OPTIONS,
+  FINISH_OPTIONS,
+  RIM_OPTIONS,
+  WALL_OPTIONS,
+  type CarConfig,
+  type PartFinish,
+} from "@/lib/configurator";
 
 type ConfigPanelProps = {
   car: Car;
@@ -41,7 +48,72 @@ function Label({ children }: { children: React.ReactNode }) {
   return <p className="text-[10px] uppercase tracking-[0.25em] text-white/40">{children}</p>;
 }
 
-// Painel do configurador: cor, faixas, parede de luz, faróis, ficha técnica e
+// Botões em "pílula", um ao lado do outro (escolhe uma opção).
+function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white/5 p-1">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          onClick={() => onChange(option.value)}
+          aria-pressed={value === option.value}
+          className={`rounded-full py-2 text-[12px] transition-colors ${
+            value === option.value ? "bg-white text-ink" : "text-white/60 hover:text-white"
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Bolinhas de cor dos aros e das pinças. A primeira ("Original") mostra meio a meio
+// porque mantém as cores que o modelo 3D já tem.
+function PartSwatches({
+  options,
+  value,
+  onChange,
+}: {
+  options: PartFinish[];
+  value: number;
+  onChange: (index: number) => void;
+}) {
+  return (
+    <div className="mt-3 flex flex-wrap gap-2.5">
+      {options.map((option, index) => (
+        <button
+          key={option.name}
+          type="button"
+          onClick={() => onChange(index)}
+          aria-label={option.name}
+          aria-pressed={value === index}
+          title={option.name}
+          className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-110 ${
+            value === index ? "border-gold" : "border-white/15"
+          }`}
+          style={{
+            background: option.hex
+              ? // brilho no canto, para parecer metal
+                `radial-gradient(circle at 30% 30%, rgba(255,255,255,${option.metalness * 0.45}), transparent 60%), ${option.hex}`
+              : "linear-gradient(135deg, #8b8e94 50%, #1b1c1f 50%)",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// Painel do configurador: cor, acabamento, aros, pinças, parede de luz, faixas, faróis, ficha técnica e
 // anterior/próximo. No desktop fica à direita; no celular, embaixo (com rolagem própria).
 export default function ConfigPanel({ car, config, onChange, onClose, onPrevious, onNext }: ConfigPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -106,24 +178,32 @@ export default function ConfigPanel({ car, config, onChange, onClose, onPrevious
         </div>
       </div>
 
+      {/* Acabamento da pintura */}
+      <div data-line className="mt-6">
+        <Label>Acabamento</Label>
+        <Segmented options={FINISH_OPTIONS} value={config.finish} onChange={(finish) => onChange({ finish })} />
+      </div>
+
+      {/* Aros e pinças de freio */}
+      <div data-line className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-1">
+        <div>
+          <Label>Aros · {RIM_OPTIONS[config.rim].name}</Label>
+          <PartSwatches options={RIM_OPTIONS} value={config.rim} onChange={(rim) => onChange({ rim })} />
+        </div>
+        <div>
+          <Label>Pinças de freio · {CALIPER_OPTIONS[config.caliper].name}</Label>
+          <PartSwatches
+            options={CALIPER_OPTIONS}
+            value={config.caliper}
+            onChange={(caliper) => onChange({ caliper })}
+          />
+        </div>
+      </div>
+
       {/* Parede de luz */}
       <div data-line className="mt-6">
         <Label>Parede de luz</Label>
-        <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white/5 p-1">
-          {WALL_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => onChange({ wall: option.value })}
-              aria-pressed={config.wall === option.value}
-              className={`rounded-full py-2 text-[12px] transition-colors ${
-                config.wall === option.value ? "bg-white text-ink" : "text-white/60 hover:text-white"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <Segmented options={WALL_OPTIONS} value={config.wall} onChange={(wall) => onChange({ wall })} />
       </div>
 
       <div data-line className="mt-4 divide-y divide-white/10 border-y border-white/10">

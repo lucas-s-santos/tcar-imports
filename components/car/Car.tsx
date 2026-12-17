@@ -3,13 +3,13 @@
 import type { Material } from "three";
 import type { ThreeElements } from "@react-three/fiber";
 import type { Car as CarData } from "@/lib/cars";
-import { DEFAULT_CONFIG, type CarConfig } from "@/lib/configurator";
+import { CALIPER_OPTIONS, DEFAULT_CONFIG, RIM_OPTIONS, type CarConfig } from "@/lib/configurator";
 import CarModel from "./CarModel";
 import CarPlaceholder from "./CarPlaceholder";
 
 type CarProps = ThreeElements["group"] & {
   car: CarData;
-  config?: CarConfig; // escolhas do configurador (cor, faixas, faróis)
+  config?: CarConfig; // escolhas do configurador (cor, faixas, faróis, aros...)
   materialOverride?: Material | null; // troca a aparência do carro inteiro (ex.: mapa de pressão)
 };
 
@@ -25,6 +25,9 @@ export default function Car({ car, config = DEFAULT_CONFIG, materialOverride, ..
           color={color}
           stripes={config.stripes}
           headlights={config.headlights}
+          finish={config.finish}
+          rim={RIM_OPTIONS[config.rim]}
+          caliper={CALIPER_OPTIONS[config.caliper]}
           materialOverride={materialOverride}
         />
       ) : (

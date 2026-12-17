@@ -16,6 +16,7 @@ import {
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import gsap from "gsap";
+import { FINISH_LOOK, RIM_OPTIONS, CALIPER_OPTIONS, type FinishMode, type PartFinish } from "@/lib/configurator";
 
 // Todos os carros ficam com este comprimento (em metros), seja qual for a escala do .glb.
 export const CAR_LENGTH = 4.6;
@@ -29,6 +30,47 @@ const DETAIL_SIZE = 1.2; // metros: peças menores que isso (raio) não aparecem
 // Materiais dos faróis dianteiros, pelo nome que cada modelo usa.
 const HEADLIGHT_NAMES = /front_light\.|headlight|lighta_material|m4xnme_lights|highbeam|m_emitter/i;
 const HEADLIGHT_ON = 3; // brilho do farol aceso (acima de 1, o bloom faz brilhar)
+
+// Aros e pinças: no Blender, cada modelo ganhou um material "Rim" (aro) e um "Caliper"
+// (pinça de freio). Veja scripts/modelos/separar-rodas.py.
+const RIM_NAME = /^rim/i;
+const CALIPER_NAME = /^caliper/i;
+
+// Cópia de um aro ou pinça, guardando a aparência original para a opção "Original".
+function makePart(material: Material) {
+  const part = (material as MeshStandardMaterial).clone();
+  part.userData.original = {
+    color: part.color.clone(),
+    map: part.map,
+    metalness: part.metalness,
+    roughness: part.roughness,
+  };
+  return part;
+}
+
+// Aplica uma opção de cor (ou volta ao original) com transição.
+function paintParts(parts: MeshStandardMaterial[], option: PartFinish) {
+  parts.forEach((part) => {
+    const original = part.userData.original;
+    const useOriginal = option.hex === null;
+
+    // A textura original (se tiver) só fica na opção "Original": cor lisa nas outras.
+    const map = useOriginal ? original.map : null;
+    if (part.map !== map) {
+      part.map = map;
+      part.needsUpdate = true;
+    }
+
+    const color = useOriginal ? original.color : new Color(option.hex!);
+    gsap.to(part.color, { r: color.r, g: color.g, b: color.b, duration: 0.6, ease: "power2.inOut" });
+    gsap.to(part, {
+      metalness: useOriginal ? original.metalness : option.metalness,
+      roughness: useOriginal ? original.roughness : option.roughness,
+      duration: 0.6,
+      ease: "power2.inOut",
+    });
+  });
+}
 
 // Valores que mudam a pintura de um carro. Um objeto por carro, dividido por
 // todos os materiais "Paint" dele (o Revuelto tem dois).
@@ -138,6 +180,9 @@ type CarModelProps = {
   color: string;
   stripes?: boolean;
   headlights?: boolean;
+  finish?: FinishMode; // brilhante, acetinado ou fosco
+  rim?: PartFinish; // cor dos aros
+  caliper?: PartFinish; // cor das pinças de freio
   materialOverride?: Material | null; // troca todos os materiais por este (ex.: mapa de pressão do ar)
 };
 
@@ -149,6 +194,9 @@ export default function CarModel({
   color,
   stripes = false,
   headlights = true,
+  finish = "gloss",
+  rim = RIM_OPTIONS[0],
+  caliper = CALIPER_OPTIONS[0],
   materialOverride = null,
 }: CarModelProps) {
   const { scene } = useGLTF(url, "/draco/");
@@ -156,7 +204,7 @@ export default function CarModel({
 
   const { scale, offset } = fitCar(scene);
 
-  const { model, paints, lights, uniforms } = useMemo(() => {
+  const { model, paints, lights, rims, calipers, uniforms } = useMemo(() => {
     const uniforms: PaintUniforms = {
       uStripes: { value: 0 },
       uStripeColor: { value: new Color("#f2f2f2") },
@@ -164,9 +212,21 @@ export default function CarModel({
     };
     const paints: MeshPhysicalMaterial[] = [];
     const lights: MeshStandardMaterial[] = [];
+    const rims: MeshStandardMaterial[] = [];
+    const calipers: MeshStandardMaterial[] = [];
 
-    // Troca um material do modelo pela versão deste carro (pintura ou farol).
+    // Troca um material do modelo pela versão deste carro (pintura, farol, aro ou pinça).
     function swap(material: Material) {
+      if (RIM_NAME.test(material.name)) {
+        const part = makePart(material);
+        rims.push(part);
+        return part;
+      }
+      if (CALIPER_NAME.test(material.name)) {
+        const part = makePart(material);
+        calipers.push(part);
+        return part;
+      }
       if (material.name.startsWith("Paint")) {
         const paint = makePaint(material, uniforms);
         paints.push(paint);
@@ -198,7 +258,7 @@ export default function CarModel({
       object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material);
     });
 
-    return { model, paints, lights, uniforms };
+    return { model, paints, lights, rims, calipers, uniforms };
   }, [scene, scale]);
 
   // Cor da pintura: anima de uma cor para a outra.
@@ -212,6 +272,15 @@ export default function CarModel({
     });
     uniforms.uStripeColor.value.copy(stripeColorFor(color));
   }, [color, paints, uniforms]);
+
+  // Acabamento: brilhante, acetinado ou fosco (muda reflexo e verniz aos poucos).
+  useEffect(() => {
+    gsap.to(paints, { ...FINISH_LOOK[finish], duration: 0.8, ease: "power2.inOut" });
+  }, [finish, paints]);
+
+  // Aros e pinças de freio.
+  useEffect(() => paintParts(rims, rim), [rim, rims]);
+  useEffect(() => paintParts(calipers, caliper), [caliper, calipers]);
 
   // Faixas: aparecem e somem aos poucos.
   useEffect(() => {
