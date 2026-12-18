@@ -63,7 +63,8 @@ body {
 header {
   transition: opacity 0.5s;
 }
-html[data-cinema] header {
+html[data-cinema] header,
+html[data-cinema] .side-index {
   opacity: 0;
   pointer-events: none;
 }

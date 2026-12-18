@@ -120,7 +120,7 @@ export default function SpeedSection() {
             <div ref={details} className="max-w-xs" aria-live="polite">
               <p className="text-[11px] font-semibold tracking-[0.25em] text-gold uppercase">{car.brand}</p>
               <h3 className="font-wide mt-1 text-3xl leading-[0.95] font-extrabold tracking-tight md:text-5xl">
-                {car.name}
+                <RevealText key={car.id} text={car.name} />
               </h3>
               <p className="mt-3 text-[13px] text-white/60">
                 <strong className="font-semibold text-white">{car.topSpeed} km/h</strong> ·{" "}

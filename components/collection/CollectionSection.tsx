@@ -64,10 +64,9 @@ export default function CollectionSection() {
               {chosen ? chosen.brand : "Vista de cima"}
             </p>
             <h2
-              key={chosen?.id ?? "titulo"}
-              className="font-wide mt-2 animate-[rise_0.6s_cubic-bezier(0.2,0.8,0.2,1)] text-[9vw] leading-[0.9] font-extrabold tracking-tighter"
+              className="font-wide mt-2 text-[9vw] leading-[0.9] font-extrabold tracking-tighter"
             >
-              {chosen ? chosen.name : "A coleção"}
+              <RevealText key={chosen?.id ?? "titulo"} text={chosen ? chosen.name : "A coleção"} />
             </h2>
             <div className="mt-5 flex items-end justify-between gap-10 border-t border-white/10 pt-4 text-[13px]">
               <p className="max-w-lg text-white/55">

@@ -2,7 +2,7 @@
 
 Redesign **conceito não oficial** da TCAR Imports (loja de carros de luxo do Tatuapé/SP), feito por Lucas Silva como projeto de portfólio.
 
-Landing page 3D com showroom, configurador (pintura, acabamento, aros, pinças de freio, parede de luz, faixas e faróis), corrida de 0 a 100, túnel de vento, vista de cima da coleção, agendamento de test drive (só demonstração, nada é enviado) e footer com letras 3D.
+Landing page 3D com showroom, configurador (pintura, acabamento, aros, pinças de freio, parede de luz, faixas e faróis), corrida de 0 a 100, velocímetro com os carros caindo na rolagem, vista de cima da coleção, agendamento de test drive (só demonstração, nada é enviado) e footer em que um carro faz drift e escreve TCAR no chão.
 
 ![Hero](docs/prints/hero.jpg)
 

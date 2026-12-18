@@ -6,19 +6,18 @@ import FooterScene, { type Run } from "./FooterScene";
 type FooterCanvasProps = {
   run: Run;
   isMobile: boolean;
-  onKnock: (count: number) => void;
+  onFinish: () => void;
   onReady: () => void;
 };
 
-export default function FooterCanvas({ run, isMobile, onKnock, onReady }: FooterCanvasProps) {
+export default function FooterCanvas({ run, isMobile, onFinish, onReady }: FooterCanvasProps) {
   return (
     <LazyCanvas
       className="absolute inset-0"
-      shadows
       onReady={onReady}
-      camera={{ fov: isMobile ? 46 : 34, near: 0.1, far: 80, position: [4.5, 5, 13.5] }}
+      camera={{ fov: isMobile ? 46 : 34, near: 0.1, far: 110, position: [0, 23, 26] }}
     >
-      <FooterScene run={run} isMobile={isMobile} onKnock={onKnock} />
+      <FooterScene run={run} isMobile={isMobile} onFinish={onFinish} />
     </LazyCanvas>
   );
 }

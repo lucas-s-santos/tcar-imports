@@ -46,7 +46,7 @@ export default function Showroom(props: ShowroomProps) {
 
           {/* Configurador */}
           <div
-            className={`absolute inset-x-0 bottom-0 h-[44svh] transition-all duration-500 md:inset-x-auto md:top-24 md:right-6 md:bottom-auto md:h-[min(560px,calc(100svh-14rem))] md:w-[360px] ${
+            className={`absolute inset-x-0 bottom-0 h-[44svh] transition-all duration-500 md:inset-x-auto md:top-24 md:right-16 md:bottom-auto md:h-[min(560px,calc(100svh-14rem))] md:w-[360px] ${
               showPanels ? "opacity-100" : "pointer-events-none translate-y-6 opacity-0"
             }`}
           >

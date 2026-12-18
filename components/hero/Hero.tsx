@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import ConceptBadge from "@/components/ConceptBadge";
+import RevealText from "@/components/RevealText";
 import { cars } from "@/lib/cars";
 
 type HeroProps = {
@@ -62,13 +63,14 @@ export default function Hero({ started, isMobile, onEnter }: HeroProps) {
             >
               TCAR Imports · Tatuapé, SP
             </p>
-            <h1
-              data-reveal
-              className="font-wide text-[clamp(2.4rem,5.8vw,6rem)] leading-[0.9] font-extrabold tracking-[-0.035em] opacity-0"
-            >
-              Supercarros,
+            {/* o título cai letra por letra quando a cortina do loader abre */}
+            <h1 className="font-wide text-[clamp(2.4rem,5.8vw,6rem)] leading-[0.9] font-extrabold tracking-[-0.035em]">
+              <RevealText text="Supercarros," play={started} delay={900} />
               <br />
-              lado a lado<span className="text-gold">.</span>
+              <RevealText text="lado a lado" play={started} delay={1300} />
+              <span data-reveal className="inline-block text-gold opacity-0">
+                .
+              </span>
             </h1>
             <p data-reveal className="mt-5 max-w-md text-[15px] leading-relaxed text-white/65 opacity-0">
               Entre no showroom, dê a volta em cada carro e escolha a cor.

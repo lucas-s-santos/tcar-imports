@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import type { Car } from "@/lib/cars";
 import PowerCounter from "./PowerCounter";
+import RevealText from "@/components/RevealText";
 
 type CarPanelProps = {
   car: Car;
@@ -46,7 +47,7 @@ export default function CarPanel({ car, visible }: CarPanelProps) {
           data-line
           className="font-wide mt-1 text-[clamp(2.2rem,4.4vw,4.2rem)] leading-[0.95] font-extrabold tracking-[-0.035em]"
         >
-          {car.name}
+          <RevealText key={car.id} text={car.name} />
         </h3>
         <p data-line className="mt-4 text-[15px] leading-relaxed text-white/65">
           {car.description}

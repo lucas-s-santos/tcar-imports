@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import Cursor from "./Cursor";
 import Header from "./Header";
+import SideIndex from "./SideIndex";
 import Loader from "./Loader";
 import SmoothScroll from "./SmoothScroll";
 import Experience from "./Experience";
@@ -38,6 +39,7 @@ export default function Home() {
         onDone={handleLoaderDone}
       />
       <Header showLogo={loaderDone} />
+      <SideIndex visible={loaderDone} />
 
       <main>
         {/* Hero + showroom + configurador: o mesmo cenário 3D, a rolagem move a câmera */}
