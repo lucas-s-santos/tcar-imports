@@ -7,7 +7,7 @@ import Logo from "./Logo";
 const links = [
   { label: "Showroom", href: "#showroom" },
   { label: "0 a 100", href: "#corrida" },
-  { label: "Números", href: "#numeros" },
+  { label: "Velocidade", href: "#numeros" },
   { label: "A coleção", href: "#colecao" },
 ];
 

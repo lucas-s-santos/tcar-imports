@@ -14,11 +14,12 @@ import {
   type Group,
   type InstancedMesh,
   type Mesh,
+  type PerspectiveCamera,
 } from "three";
 import { Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { cars } from "@/lib/cars";
-import { distanceAt, formatSeconds } from "@/lib/race";
+import { ALL_AT_100, RACE_END, distanceAt, formatSeconds, speedAt } from "@/lib/race";
 import { CAR_LENGTH } from "@/components/car/CarModel";
 import Car from "@/components/car/Car";
 import CarShadow from "@/components/car/CarShadow";
@@ -146,11 +147,17 @@ type RacerProps = {
   clock: RaceClock;
 };
 
+// Inclinação da carroceria (radianos): a frente sobe na arrancada e mergulha na freada.
+const LAUNCH_PITCH = 0.035;
+const BRAKE_PITCH = -0.028;
+const REAR_AXLE = 1.4; // distância do meio do carro até o eixo de trás
+
 // Um carro na sua faixa, com o rastro de luz e o tempo escrito no chão
 // no ponto exato em que ele chegou a 100 km/h.
 function Racer({ index, clock }: RacerProps) {
   const car = cars[index];
   const group = useRef<Group>(null);
+  const body = useRef<Group>(null);
   const trail = useRef<Mesh>(null);
   const label = useRef<Group>(null);
   const trailTexture = useMemo(() => makeTrailTexture(), []);
@@ -159,8 +166,9 @@ function Racer({ index, clock }: RacerProps) {
   const trailColor = useMemo(() => new Color(car.wallColor).multiplyScalar(1.6), [car.wallColor]);
   const markX = distanceAt(car.zeroToHundred, car.zeroToHundred) + HALF_CAR;
 
-  useFrame(() => {
-    const distance = distanceAt(clock.time, car.zeroToHundred);
+  useFrame((_, delta) => {
+    const time = clock.time;
+    const distance = distanceAt(time, car.zeroToHundred);
     group.current!.position.x = distance;
     trail.current!.scale.x = Math.max(distance, 0.001);
     trail.current!.visible = distance > 0.05;
@@ -169,12 +177,21 @@ function Racer({ index, clock }: RacerProps) {
     const show = MathUtils.clamp((clock.time - car.zeroToHundred) * 3, 0, 1);
     label.current!.visible = show > 0;
     label.current!.scale.setScalar(0.6 + 0.4 * show);
+
+    // Acelerando: frente para cima. Freando: frente para baixo. Parado: reto.
+    let pitch = 0;
+    if (time > 0 && time < car.zeroToHundred) pitch = LAUNCH_PITCH;
+    else if (time > ALL_AT_100 && time < RACE_END) pitch = BRAKE_PITCH;
+    body.current!.rotation.z = MathUtils.damp(body.current!.rotation.z, pitch, 7, delta);
   });
 
   return (
     <group position={[0, 0, laneZ(index)]}>
       <group ref={group}>
-        <Car car={car} />
+        {/* o giro da inclinação acontece em volta do eixo de trás, como num carro de verdade */}
+        <group ref={body} position={[-REAR_AXLE, 0, 0]}>
+          <Car car={car} position={[REAR_AXLE, 0, 0]} />
+        </group>
         <CarShadow />
       </group>
 
@@ -214,14 +231,26 @@ function Racer({ index, clock }: RacerProps) {
 }
 
 const lookTarget = new Vector3();
+const SHAKE_TIME = 0.7; // segundos de tremida depois da largada
+const SPEED_ZOOM = 7; // quantos graus a lente abre com o pelotão a 100 km/h
+
+// Velocidade média do pelotão de 0 a 1 (1 = todos a 100 km/h), contando a freada.
+function packSpeed(time: number) {
+  if (time > ALL_AT_100) return Math.max(0, 1 - (time - ALL_AT_100) / (RACE_END - ALL_AT_100));
+  return cars.reduce((sum, car) => sum + speedAt(time, car.zeroToHundred), 0) / cars.length / 100;
+}
 
 // A câmera anda junto com o meio do pelotão, à frente e de lado,
 // vendo os carros de frente (3/4) e os rastros atrás deles.
+// Na largada ela treme um pouco e, quanto mais rápido, mais a lente abre:
+// é isso que dá a sensação de "tranco" e de velocidade.
 function FollowCamera({ clock, isMobile }: { clock: RaceClock; isMobile: boolean }) {
   const packX = useRef(0);
+  const baseFov = useRef<number | null>(null);
 
   useFrame(({ camera }, delta) => {
-    const average = cars.reduce((sum, car) => sum + distanceAt(clock.time, car.zeroToHundred), 0) / cars.length;
+    const time = clock.time;
+    const average = cars.reduce((sum, car) => sum + distanceAt(time, car.zeroToHundred), 0) / cars.length;
     // suaviza um pouco, para a câmera "acompanhar" em vez de grudar
     packX.current = MathUtils.damp(packX.current, average, 4, delta);
     const x = packX.current;
@@ -233,7 +262,23 @@ function FollowCamera({ clock, isMobile }: { clock: RaceClock; isMobile: boolean
       camera.position.set(x + 18, 8.5, 21);
       lookTarget.set(x + 1, 0, -2.5);
     }
+
+    // tremida da largada: forte no começo, some em 0,7 s
+    if (time > 0 && time < SHAKE_TIME) {
+      const strength = 0.12 * (1 - time / SHAKE_TIME);
+      camera.position.x += Math.sin(time * 90) * strength;
+      camera.position.y += Math.sin(time * 71 + 1) * strength;
+    }
     camera.lookAt(lookTarget);
+
+    // lente abrindo com a velocidade
+    const lens = camera as PerspectiveCamera;
+    baseFov.current ??= lens.fov;
+    const fov = MathUtils.damp(lens.fov, baseFov.current + SPEED_ZOOM * packSpeed(time), 3, delta);
+    if (Math.abs(fov - lens.fov) > 0.01) {
+      lens.fov = fov;
+      lens.updateProjectionMatrix();
+    }
   });
 
   return null;

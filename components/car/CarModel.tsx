@@ -226,7 +226,6 @@ type CarModelProps = {
   finish?: FinishMode; // brilhante, acetinado ou fosco
   rim?: PartFinish; // cor dos aros
   caliper?: PartFinish; // cor das pinças de freio
-  materialOverride?: Material | null; // troca todos os materiais por este (ex.: mapa de pressão do ar)
 };
 
 // Carrega o .glb (Draco), pinta a lataria e deixa o carro no tamanho padrão,
@@ -242,7 +241,6 @@ export default function CarModel({
   finish = "gloss",
   rim = RIM_OPTIONS[0],
   caliper = CALIPER_OPTIONS[0],
-  materialOverride = null,
 }: CarModelProps) {
   const { scene } = useGLTF(url, "/draco/");
   const root = useRef<Group>(null);
@@ -373,16 +371,6 @@ export default function CarModel({
       overwrite: true,
     });
   }, [headlights, lights]);
-
-  // Material especial no carro inteiro (ou volta aos materiais normais).
-  // O material original de cada peça fica guardado em userData para poder voltar.
-  useEffect(() => {
-    model.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.userData.original ??= object.material;
-      object.material = materialOverride ?? object.userData.original;
-    });
-  }, [model, materialOverride]);
 
   // As faixas são medidas a partir do meio do carro: o shader precisa saber onde o carro está.
   useFrame(() => {

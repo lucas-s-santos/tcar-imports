@@ -13,9 +13,12 @@ const RaceCanvas = dynamic(() => import("./RaceCanvas"), { ssr: false });
 
 type Phase = "idle" | "lights" | "racing" | "done";
 
+const LIGHT_STEP = 0.2; // segundos entre uma luz de largada e a próxima
+
 // Seção 5: corrida de 0 a 100 km/h.
-// Quando a seção aparece, acendem as cinco luzes de largada (como na Fórmula 1);
-// quando elas apagam, os carros saem. O relógio da corrida é um número (clock.time)
+// A cena 3D é preparada bem antes da seção chegar (RaceCanvas). Quando ela aparece,
+// as cinco luzes de largada acendem rápido (como na Fórmula 1) e, quando apagam,
+// os carros saem. O relógio da corrida é um número (clock.time)
 // animado pelo GSAP; a cena 3D e os números da tela leem esse mesmo número.
 export default function RaceSection() {
   const isMobile = useIsMobile();
@@ -38,23 +41,23 @@ export default function RaceSection() {
     setLights(0);
 
     const race = gsap.timeline();
-    // uma luz a cada meio segundo...
-    for (let light = 1; light <= 5; light++) race.call(() => setLights(light), [], light * 0.55);
-    // ...e todas apagam depois de um tempo um pouco aleatório: largada!
+    // as cinco luzes acendem rápido, uma a cada 0,2 s...
+    for (let light = 1; light <= 5; light++) race.call(() => setLights(light), [], light * LIGHT_STEP);
+    // ...e todas apagam logo depois (com um tiquinho de suspense aleatório): largada!
     race.call(
       () => {
         setLights(0);
         setPhase("racing");
       },
       [],
-      5 * 0.55 + 0.5 + Math.random() * 0.6,
+      5 * LIGHT_STEP + 0.25 + Math.random() * 0.25,
     );
     race.to(clock, { time: RACE_END, duration: RACE_END, ease: "none" });
     race.call(() => setPhase("done"));
     timeline.current = race;
   }, [clock]);
 
-  // Começa sozinha (uma vez) quando mais da metade da seção está na tela
+  // Começa sozinha (uma vez) quando boa parte da seção está na tela
   // e a cena 3D já apareceu.
   const [sceneReady, setSceneReady] = useState(false);
   const handleReady = useCallback(() => setSceneReady(true), []);
@@ -69,7 +72,7 @@ export default function RaceSection() {
         start();
         observer.disconnect();
       },
-      { threshold: 0.55 },
+      { threshold: 0.4 },
     );
     observer.observe(section.current!);
     return () => observer.disconnect();

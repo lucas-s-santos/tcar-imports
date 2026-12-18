@@ -1,6 +1,5 @@
 "use client";
 
-import type { Material } from "three";
 import type { ThreeElements } from "@react-three/fiber";
 import type { Car as CarData } from "@/lib/cars";
 import {
@@ -18,11 +17,10 @@ import CarPlaceholder from "./CarPlaceholder";
 type CarProps = ThreeElements["group"] & {
   car: CarData;
   config?: CarConfig; // escolhas do configurador (cor, faixas, faróis, aros...)
-  materialOverride?: Material | null; // troca a aparência do carro inteiro (ex.: mapa de pressão)
 };
 
 // Mostra o modelo 3D do carro, ou o placeholder se o .glb ainda não existe.
-export default function Car({ car, config = DEFAULT_CONFIG, materialOverride, ...groupProps }: CarProps) {
+export default function Car({ car, config = DEFAULT_CONFIG, ...groupProps }: CarProps) {
   const color = paintHex(car, config);
 
   return (
@@ -38,7 +36,6 @@ export default function Car({ car, config = DEFAULT_CONFIG, materialOverride, ..
           finish={config.finish}
           rim={RIM_OPTIONS[config.rim]}
           caliper={CALIPER_OPTIONS[config.caliper]}
-          materialOverride={materialOverride}
         />
       ) : (
         <CarPlaceholder color={color} />

@@ -7,7 +7,7 @@ import Loader from "./Loader";
 import SmoothScroll from "./SmoothScroll";
 import Experience from "./Experience";
 import RaceSection from "./race/RaceSection";
-import AirflowSection from "./airflow/AirflowSection";
+import SpeedSection from "./speed/SpeedSection";
 import CollectionSection from "./collection/CollectionSection";
 import TestDriveSection from "./testdrive/TestDriveSection";
 import FooterSection from "./footer/FooterSection";
@@ -46,8 +46,8 @@ export default function Home() {
         {/* 5. Corrida de 0 a 100 */}
         <RaceSection />
 
-        {/* 6. Números grandes no túnel de vento */}
-        <AirflowSection />
+        {/* 6. Velocímetro: os carros caem com a rolagem e cravam a velocidade máxima */}
+        <SpeedSection />
 
         {/* 7. A coleção vista de cima */}
         <CollectionSection />
