@@ -51,3 +51,86 @@ body {
     transform: none;
   }
 }
+
+/* Faixas pretas do modo cinema: crescem a partir da borda da tela. */
+@keyframes bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Modo cinema (configurador): o header some para só o carro ficar na tela. */
+header {
+  transition: opacity 0.5s;
+}
+html[data-cinema] header {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Cursor do desktop (components/Cursor.tsx). O GSAP move com "transform";
+   o "translate" abaixo só centraliza o círculo na ponta do mouse. */
+html.custom-cursor,
+html.custom-cursor * {
+  cursor: none !important;
+}
+html.custom-cursor input,
+html.custom-cursor textarea {
+  cursor: text !important;
+}
+.cursor-ring,
+.cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  pointer-events: none;
+  border-radius: 9999px;
+  translate: -50% -50%;
+  opacity: 0;
+}
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--color-gold);
+}
+.cursor-ring {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgb(201 162 39 / 0.6);
+  transition:
+    width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.35s,
+    opacity 0.3s;
+}
+.cursor-ring span {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-gold-soft);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.cursor-ring[data-state="hover"] {
+  width: 56px;
+  height: 56px;
+  background: rgb(201 162 39 / 0.12);
+}
+.cursor-ring[data-state="label"] {
+  width: 84px;
+  height: 84px;
+  background: rgb(7 8 10 / 0.35);
+  backdrop-filter: blur(4px);
+}
+.cursor-ring[data-state="label"] span {
+  opacity: 1;
+}
+
+/* No modo cinema o cursor some (clicar em qualquer lugar já sai do modo). */
+html[data-cinema] .cursor-ring,
+html[data-cinema] .cursor-dot {
+  opacity: 0 !important;
+}

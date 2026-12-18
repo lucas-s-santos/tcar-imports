@@ -108,9 +108,15 @@ export default function Bay({ car, index, isMobile, config, configuring }: BayPr
     bayWallColors[index] = wall;
 
     // Plataforma giratória: no configurador segue o arrastar/botões; fora dele volta ao lugar.
+    const table = turntable.current!;
+    if (!configuring) {
+      // Se o carro deu várias voltas (modo cinema), descontamos as voltas inteiras:
+      // ele volta pelo caminho mais curto, em vez de desfazer todas elas.
+      table.rotation.y = MathUtils.euclideanModulo(table.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
+    }
     const spin = configuring ? configView.spin : 0;
     const smooth = 1 - Math.exp(-8 * delta);
-    turntable.current!.rotation.y = MathUtils.lerp(turntable.current!.rotation.y, spin, smooth);
+    table.rotation.y = MathUtils.lerp(table.rotation.y, spin, smooth);
   });
 
   return (

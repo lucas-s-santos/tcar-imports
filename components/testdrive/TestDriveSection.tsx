@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { cars } from "@/lib/cars";
 import { useIsMobile } from "@/lib/useIsMobile";
+import RevealText from "@/components/RevealText";
 
 const TestDriveCanvas = dynamic(() => import("./TestDriveCanvas"), { ssr: false });
 // O passe usa a data de hoje (próximos 7 dias): ele só pode ser montado no navegador,
@@ -44,7 +45,7 @@ export default function TestDriveSection() {
         {/* Título */}
         <p className="text-[11px] uppercase tracking-[0.35em] text-white/80">Test drive VIP</p>
         <h2 className="font-wide mt-3 max-w-md text-[2.6rem] leading-[0.95] font-extrabold tracking-tight md:text-6xl">
-          Sua volta na TCAR
+          <RevealText text="Sua volta na TCAR" />
         </h2>
 
         {/* Palco: nome gigante atrás e o carro em 3D na frente.

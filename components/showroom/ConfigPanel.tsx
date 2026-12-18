@@ -17,6 +17,7 @@ type ConfigPanelProps = {
   config: CarConfig;
   onChange: (changes: Partial<CarConfig>) => void;
   onClose: () => void;
+  onCinema: () => void; // liga o modo cinema
   onPrevious: () => void;
   onNext: () => void;
 };
@@ -115,7 +116,7 @@ function PartSwatches({
 
 // Painel do configurador: cor, acabamento, aros, pinças, parede de luz, faixas, faróis, ficha técnica e
 // anterior/próximo. No desktop fica à direita; no celular, embaixo (com rolagem própria).
-export default function ConfigPanel({ car, config, onChange, onClose, onPrevious, onNext }: ConfigPanelProps) {
+export default function ConfigPanel({ car, config, onChange, onClose, onCinema, onPrevious, onNext }: ConfigPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const color = car.colors[config.color];
 
@@ -142,14 +143,22 @@ export default function ConfigPanel({ car, config, onChange, onClose, onPrevious
       data-lenis-prevent
       className="pointer-events-auto h-full overflow-y-auto overscroll-contain rounded-t-3xl border border-white/10 bg-ink/85 px-5 pt-5 pb-8 backdrop-blur-xl md:rounded-3xl md:px-7 md:pt-7"
     >
-      <button
-        data-line
-        type="button"
-        onClick={onClose}
-        className="flex items-center gap-2 text-[13px] text-white/60 transition-colors hover:text-white"
-      >
-        <span aria-hidden>←</span> Voltar ao corredor
-      </button>
+      <div data-line className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex items-center gap-2 text-[13px] text-white/60 transition-colors hover:text-white"
+        >
+          <span aria-hidden>←</span> Voltar ao corredor
+        </button>
+        <button
+          type="button"
+          onClick={onCinema}
+          className="flex items-center gap-2 rounded-full border border-gold/50 px-3.5 py-1.5 text-[12px] text-gold transition-colors hover:bg-gold hover:text-ink"
+        >
+          <span aria-hidden className="text-[9px]">▶</span> Modo cinema
+        </button>
+      </div>
 
       <p data-line className="mt-5 text-[11px] uppercase tracking-[0.35em] text-gold">
         {car.brand}

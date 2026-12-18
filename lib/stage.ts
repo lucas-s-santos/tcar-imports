@@ -79,9 +79,10 @@ export function bayFocus(at: number, bayCount: number) {
 // (botões de câmera) e pelo arrastar/zoom; a câmera e o carro leem no useFrame.
 // - spin: quanto o carro girou na plataforma (radianos);
 // - tilt: altura da câmera (0 = na altura do carro, ~1.5 = vista de cima);
-// - zoom: 1 = normal, menor = mais perto.
-export const configView = { spin: 0, tilt: 0.2, zoom: 1 };
-export const DEFAULT_VIEW = { spin: 0, tilt: 0.2, zoom: 1 };
+// - zoom: 1 = normal, menor = mais perto;
+// - shift: 1 = o carro se afasta do painel de opções, 0 = carro no meio da tela (modo cinema).
+export const configView = { spin: 0, tilt: 0.2, zoom: 1, shift: 1 };
+export const DEFAULT_VIEW = { spin: 0, tilt: 0.2, zoom: 1, shift: 1 };
 
 // Cor atual da parede de luz de cada vaga (muda no configurador).
 // Cada vaga escreve aqui a sua; a luz colorida do showroom (BayLight) lê.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Cursor from "./Cursor";
 import Header from "./Header";
 import Loader from "./Loader";
 import SmoothScroll from "./SmoothScroll";
@@ -29,6 +30,7 @@ export default function Home() {
   return (
     <>
       <SmoothScroll />
+      <Cursor />
       <Loader
         progress={progress}
         ready={sceneReady}

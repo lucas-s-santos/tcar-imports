@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Group } from "three";
 import { ContactShadows } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { cars } from "@/lib/cars";
+import { DEFAULT_CONFIG } from "@/lib/configurator";
 import Car from "@/components/car/Car";
 import TopLight from "./TopLight";
 
@@ -37,14 +38,45 @@ const SPOTS_MOBILE: Spot[] = [
   { position: [6.2, 0, -7], rotation: FACE_RIGHT },
 ];
 
+// "Partida" dos carros quando o loader some: os faróis acendem do meio para as pontas,
+// cada um piscando uma vez (acende, apaga, acende), como quem liga o carro.
+const WAKE_START = 1400; // ms depois que o loader começa a abrir
+const WAKE_STEP = 260; // ms entre um par de carros e o próximo
+const FLICKER: [number, boolean][] = [
+  [0, true],
+  [90, false],
+  [210, true],
+];
+
 type HeroCarsProps = {
   isMobile: boolean;
+  started: boolean; // o loader começou a abrir
 };
 
 // Os 5 carros do hero, cada um com a sua luz de teto.
-export default function HeroCars({ isMobile }: HeroCarsProps) {
+export default function HeroCars({ isMobile, started }: HeroCarsProps) {
   const group = useRef<Group>(null);
   const spots = isMobile ? SPOTS_MOBILE : SPOTS_DESKTOP;
+
+  // Faróis de cada carro (começam apagados).
+  const [lit, setLit] = useState(() => cars.map(() => false));
+
+  useEffect(() => {
+    if (!started) return;
+    const middle = Math.floor(cars.length / 2);
+    const timers: number[] = [];
+
+    cars.forEach((_, index) => {
+      const start = WAKE_START + Math.abs(index - middle) * WAKE_STEP;
+      FLICKER.forEach(([wait, on]) => {
+        const timer = window.setTimeout(() => {
+          setLit((current) => current.map((value, i) => (i === index ? on : value)));
+        }, start + wait);
+        timers.push(timer);
+      });
+    });
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [started]);
 
   // Quando a câmera já entrou no corredor, os carros do hero ficam para trás:
   // escondemos para não gastar tempo desenhando o que não aparece.
@@ -56,7 +88,11 @@ export default function HeroCars({ isMobile }: HeroCarsProps) {
     <group ref={group}>
       {cars.map((car, index) => (
         <group key={car.id} position={spots[index].position}>
-          <Car car={car} rotation={[0, spots[index].rotation, 0]} />
+          <Car
+            car={car}
+            config={{ ...DEFAULT_CONFIG, headlights: lit[index] }}
+            rotation={[0, spots[index].rotation, 0]}
+          />
           <TopLight />
         </group>
       ))}

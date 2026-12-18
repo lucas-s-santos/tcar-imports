@@ -7,6 +7,7 @@ import { SIDE_MARGIN_PERCENT } from "@/lib/collection";
 import { requestConfigurator } from "@/lib/configurator";
 import { formatSeconds } from "@/lib/race";
 import { useIsMobile } from "@/lib/useIsMobile";
+import RevealText from "@/components/RevealText";
 
 const CollectionCanvas = dynamic(() => import("./CollectionCanvas"), { ssr: false });
 
@@ -41,6 +42,7 @@ export default function CollectionSection() {
                   onFocus={() => setHovered(index)}
                   onBlur={() => setHovered(null)}
                   onClick={() => requestConfigurator(index)}
+                  data-cursor="Configurar"
                   className="flex h-full w-full flex-col items-center justify-end pb-2 outline-none focus-visible:bg-white/5"
                   aria-label={`${car.brand} ${car.name}: abrir no configurador`}
                 >
@@ -97,7 +99,9 @@ function MobileCollection() {
   return (
     <div className="px-5 pt-24 pb-14">
       <p className="text-[11px] uppercase tracking-[0.35em] text-gold">Vista de cima</p>
-      <h2 className="font-wide mt-3 text-[2.6rem] leading-[0.95] font-extrabold tracking-tight">A coleção</h2>
+      <h2 className="font-wide mt-3 text-[2.6rem] leading-[0.95] font-extrabold tracking-tight">
+        <RevealText text="A coleção" />
+      </h2>
       <p className="mt-3 text-[13px] text-white/55">Toque num carro para abrir no configurador.</p>
 
       <div className="relative -mx-5 mt-8 h-[150vw] max-h-[680px]">

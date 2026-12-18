@@ -2,6 +2,7 @@ import { cars } from "@/lib/cars";
 import type { CarConfig } from "@/lib/configurator";
 import CameraViews from "./CameraViews";
 import CarPanel from "./CarPanel";
+import CinemaOverlay from "./CinemaOverlay";
 import ConfigPanel from "./ConfigPanel";
 import ShowroomNav from "./ShowroomNav";
 
@@ -12,6 +13,8 @@ type ShowroomProps = {
   navVisible: boolean; // já entrou no showroom
   configs: CarConfig[];
   configuring: boolean; // o configurador está aberto (na vaga activeIndex)
+  cinema: boolean; // modo cinema ligado (só o carro na tela)
+  onCinema: (on: boolean) => void;
   onConfigure: () => void;
   onCloseConfigurator: () => void;
   onChangeConfig: (changes: Partial<CarConfig>) => void;
@@ -25,7 +28,7 @@ type ShowroomProps = {
 // Os painéis ficam grudados na tela (sticky) durante a seção inteira.
 // Na vaga, "Configurar este carro" abre o configurador ali mesmo, sem sair do showroom.
 export default function Showroom(props: ShowroomProps) {
-  const { isMobile, activeIndex, panelVisible, navVisible, configs, configuring } = props;
+  const { isMobile, activeIndex, panelVisible, navVisible, configs, configuring, cinema } = props;
   const car = cars[activeIndex];
 
   return (
@@ -51,8 +54,18 @@ export default function Showroom(props: ShowroomProps) {
             <ShowroomNav activeIndex={activeIndex} />
           </div>
 
+          {/* Modo cinema: no lugar dos painéis do configurador */}
+          {configuring && cinema && (
+            <CinemaOverlay
+              car={car}
+              config={configs[activeIndex]}
+              isMobile={isMobile}
+              onExit={() => props.onCinema(false)}
+            />
+          )}
+
           {/* Modo configurador */}
-          {configuring && (
+          {configuring && !cinema && (
             <>
               <div className="absolute inset-x-0 bottom-0 h-[50svh] md:inset-auto md:top-24 md:right-6 md:bottom-6 md:h-auto md:w-[380px]">
                 <ConfigPanel
@@ -60,6 +73,7 @@ export default function Showroom(props: ShowroomProps) {
                   config={configs[activeIndex]}
                   onChange={props.onChangeConfig}
                   onClose={props.onCloseConfigurator}
+                  onCinema={() => props.onCinema(true)}
                   onPrevious={props.onPrevious}
                   onNext={props.onNext}
                 />

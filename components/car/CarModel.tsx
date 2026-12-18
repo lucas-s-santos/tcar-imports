@@ -78,13 +78,23 @@ type PaintUniforms = {
   uStripes: { value: number }; // 0 = sem faixas, 1 = com faixas (no meio, as faixas aparecem aos poucos)
   uStripeColor: { value: Color };
   uCarInverse: { value: Matrix4 }; // converte a posição do mundo para a posição dentro do carro
+  uSweep: { value: number }; // troca de cor: 0 = começou (cor antiga), 1 = terminou (cor nova)
+  uOldColor: { value: Color }; // cor antiga, que a nova vai cobrindo
 };
+
+// Troca de cor: a cor nova "passa" pelo carro da frente para trás, com uma linha
+// dourada brilhando onde as duas cores se encontram.
+const SWEEP_FROM = 2.6; // metros: começa um pouco antes da frente do carro...
+const SWEEP_TO = -2.6; // ...e termina um pouco depois da traseira
+const SWEEP_GLOW = "vec3(2.4, 1.6, 0.25)"; // dourado acima de 1: o bloom faz a linha brilhar
 
 // Cria a pintura do carro: cor escolhida + verniz (clearcoat) para o reflexo de showroom.
 // Mantém o nome original ("Paint", "Paint_2"...) para achar depois.
 // As faixas de corrida são desenhadas no shader: os modelos não têm um mapa (UV) que sirva
 // para isso, então medimos a distância de cada ponto até o meio do carro e pintamos
 // as duas faixas onde essa distância fica entre 6 e 32 cm.
+// A troca de cor usa a mesma posição: o comprimento do carro fica no eixo Z
+// (frente em +Z), então a "frente da tinta nova" é só um valor de Z que vai diminuindo.
 function makePaint(original: Material, uniforms: PaintUniforms) {
   const source = original as MeshStandardMaterial;
   const paint = new MeshPhysicalMaterial({
@@ -112,16 +122,29 @@ function makePaint(original: Material, uniforms: PaintUniforms) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nuniform float uStripes;\nuniform vec3 uStripeColor;\nvarying vec3 vCarPosition;",
+        "#include <common>\nuniform float uStripes;\nuniform vec3 uStripeColor;\nuniform float uSweep;\nuniform vec3 uOldColor;\nvarying vec3 vCarPosition;",
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+        // Troca de cor: na frente da linha fica a cor nova, atrás dela a antiga.
+        float sweepZ = mix(${SWEEP_FROM.toFixed(1)}, ${SWEEP_TO.toFixed(1)}, uSweep);
+        float newPaint = smoothstep(sweepZ - 0.05, sweepZ + 0.05, vCarPosition.z);
+        diffuseColor.rgb = mix(uOldColor, diffuseColor.rgb, newPaint);
+
         float fromCenter = abs(vCarPosition.x); // distância até o meio do carro (metros)
         float edge = fwidth(fromCenter);         // borda suave, sem serrilhado
         float stripe = smoothstep(0.06 - edge, 0.06 + edge, fromCenter)
                      * (1.0 - smoothstep(0.32 - edge, 0.32 + edge, fromCenter));
         diffuseColor.rgb = mix(diffuseColor.rgb, uStripeColor, stripe * uStripes);`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        // Linha dourada da troca de cor. sin(π · uSweep) = 0 no começo e no fim,
+        // então ela acende e apaga sozinha.
+        float line = 1.0 - smoothstep(0.0, 0.08, abs(vCarPosition.z - sweepZ));
+        totalEmissiveRadiance += ${SWEEP_GLOW} * line * sin(3.14159 * uSweep);`,
       );
   };
   // Todas as pinturas usam o mesmo shader: o three.js compila uma vez só.
@@ -209,6 +232,8 @@ export default function CarModel({
       uStripes: { value: 0 },
       uStripeColor: { value: new Color("#f2f2f2") },
       uCarInverse: { value: new Matrix4() },
+      uSweep: { value: 1 },
+      uOldColor: { value: new Color() },
     };
     const paints: MeshPhysicalMaterial[] = [];
     const lights: MeshStandardMaterial[] = [];
@@ -261,15 +286,21 @@ export default function CarModel({
     return { model, paints, lights, rims, calipers, uniforms };
   }, [scene, scale]);
 
-  // Cor da pintura: anima de uma cor para a outra.
+  // Cor da pintura. Na primeira vez a cor entra direto; depois, a cor nova
+  // passa pelo carro da frente para trás (veja makePaint).
+  const painted = useRef(false);
   useEffect(() => {
-    const target = new Color(color);
-    paints.forEach((paint) => {
-      // Na primeira vez a cor entra direto; depois, com transição.
-      const duration = paint.userData.painted ? 0.9 : 0;
-      paint.userData.painted = true;
-      gsap.to(paint.color, { r: target.r, g: target.g, b: target.b, duration, ease: "power2.inOut" });
-    });
+    if (paints.length === 0) return;
+    const sweep = uniforms.uSweep;
+
+    if (painted.current) {
+      // A cor que está na tela agora (mesmo no meio de outra troca) vira a "antiga".
+      const onScreen = paints[0].color.clone().lerp(uniforms.uOldColor.value, 1 - sweep.value);
+      uniforms.uOldColor.value.copy(onScreen);
+      gsap.fromTo(sweep, { value: 0 }, { value: 1, duration: 1.3, ease: "power2.inOut", overwrite: true });
+    }
+    painted.current = true;
+    paints.forEach((paint) => paint.color.set(color));
     uniforms.uStripeColor.value.copy(stripeColorFor(color));
   }, [color, paints, uniforms]);
 
@@ -287,9 +318,14 @@ export default function CarModel({
     gsap.to(uniforms.uStripes, { value: stripes ? 1 : 0, duration: 0.6, ease: "power2.out" });
   }, [stripes, uniforms]);
 
-  // Faróis: acendem e apagam com uma pequena animação.
+  // Faróis: acendem rápido (como lâmpada de verdade) e apagam um pouco mais devagar.
   useEffect(() => {
-    gsap.to(lights, { emissiveIntensity: headlights ? HEADLIGHT_ON : 0, duration: 0.4, ease: "power2.out" });
+    gsap.to(lights, {
+      emissiveIntensity: headlights ? HEADLIGHT_ON : 0,
+      duration: headlights ? 0.08 : 0.3,
+      ease: "power2.out",
+      overwrite: true,
+    });
   }, [headlights, lights]);
 
   // Material especial no carro inteiro (ou volta aos materiais normais).

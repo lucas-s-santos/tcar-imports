@@ -189,7 +189,7 @@ export default function CameraRig({ isMobile, started, configIndex }: CameraRigP
       // para frente (z) também move a câmera: assim o alvo nunca passa por baixo
       // dela e a vista de cima não vira de ponta-cabeça.
       if (isMobile) {
-        const shift = 0.24 * distance;
+        const shift = 0.24 * distance * configView.shift;
         local.z += shift * Math.sin(tilt);
         bayPoint(configIndex, [local.x, local.y, local.z], targetPosition);
         local.copy(CONFIG_CENTER);
@@ -197,7 +197,7 @@ export default function CameraRig({ isMobile, started, configIndex }: CameraRigP
         local.z += shift * Math.sin(tilt);
       } else {
         bayPoint(configIndex, [local.x, local.y, local.z], targetPosition);
-        local.copy(CONFIG_CENTER).setX(0.2 * distance);
+        local.copy(CONFIG_CENTER).setX(0.2 * distance * configView.shift);
       }
       bayPoint(configIndex, [local.x, local.y, local.z], targetLook);
     } else {

@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { WebGLRenderTarget } from "three";
 import { Canvas, useThree } from "@react-three/fiber";
 import { PerformanceMonitor, useGLTF, useProgress } from "@react-three/drei";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { cars } from "@/lib/cars";
 import type { CarConfig } from "@/lib/configurator";
 import { DETAIL_LAYER } from "@/components/car/CarModel";
@@ -112,7 +112,7 @@ export default function StageCanvas(props: StageCanvasProps) {
         <GoldArches started={started} onEnter={onEnter} />
         <LightBeams isMobile={isMobile} />
         <Wordmark started={started} />
-        <HeroCars isMobile={isMobile} />
+        <HeroCars isMobile={isMobile} started={started} />
         <ShowroomBays isMobile={isMobile} configs={configs} configIndex={configIndex} />
         <ReadySignal onReady={handleCompiled} />
       </Suspense>
@@ -121,6 +121,8 @@ export default function StageCanvas(props: StageCanvasProps) {
 
       <EffectComposer multisampling={lowPower ? 0 : isMobile ? 2 : 4}>
         <Bloom mipmapBlur luminanceThreshold={1} intensity={isMobile ? 0.7 : 0.9} />
+        {/* Bordas da tela um pouco mais escuras: o olho vai para o meio, como no cinema */}
+        <Vignette offset={0.3} darkness={0.55} />
       </EffectComposer>
     </Canvas>
   );

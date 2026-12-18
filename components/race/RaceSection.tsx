@@ -7,6 +7,7 @@ import { cars } from "@/lib/cars";
 import { ALL_AT_100, RACE_END, formatSeconds, speedAt } from "@/lib/race";
 import { useIsMobile } from "@/lib/useIsMobile";
 import type { RaceClock } from "./RaceScene";
+import RevealText from "@/components/RevealText";
 
 const RaceCanvas = dynamic(() => import("./RaceCanvas"), { ssr: false });
 
@@ -123,7 +124,7 @@ export default function RaceSection() {
           <div className="max-w-sm">
             <p className="text-[11px] uppercase tracking-[0.35em] text-gold">Arrancada</p>
             <h2 className="font-wide mt-3 text-[2.6rem] leading-[0.95] font-extrabold tracking-tight md:text-7xl">
-              0 a 100
+              <RevealText text="0 a 100" />
             </h2>
             <p className="mt-3 text-[13px] leading-relaxed text-white/55 md:mt-4 md:text-sm">
               Os cinco saem juntos. Cada um chega a 100 km/h no tempo oficial da fábrica.
