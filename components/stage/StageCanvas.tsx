@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { WebGLRenderTarget } from "three";
 import { Canvas, useThree } from "@react-three/fiber";
 import { PerformanceMonitor, useGLTF, useProgress } from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, N8AO, Vignette } from "@react-three/postprocessing";
 import { cars } from "@/lib/cars";
 import type { CarConfig } from "@/lib/configurator";
 import { DETAIL_LAYER } from "@/components/car/CarModel";
@@ -33,7 +33,8 @@ export type StageCanvasProps = {
   onReady: () => void;
   onEnter: () => void; // clicou no arco dourado
   configs: CarConfig[]; // escolhas do configurador, uma por carro
-  configIndex: number | null; // vaga aberta no configurador (null = nenhuma)
+  spinIndex: number | null; // vaga em que arrastar gira o carro (null = nenhuma)
+  configIndex: number | null; // vaga do modo cinema: a câmera gira em volta do carro (null = segue a rolagem)
 };
 
 // Repassa para o loader quanto dos arquivos 3D já baixou (0 a 1).
@@ -76,7 +77,7 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
 // O cenário 3D inteiro: hero (carros lado a lado) e showroom (corredor e vagas).
 // Ele fica "grudado" na tela enquanto a página rola, e a rolagem move a câmera.
 export default function StageCanvas(props: StageCanvasProps) {
-  const { isMobile, active, started, onProgress, onReady, onEnter, configs, configIndex } = props;
+  const { isMobile, active, started, onProgress, onReady, onEnter, configs, spinIndex, configIndex } = props;
 
   // Só começa a desenhar depois que os shaders estiverem compilados (o loader cobre a tela).
   const [compiled, setCompiled] = useState(false);
@@ -94,7 +95,8 @@ export default function StageCanvas(props: StageCanvasProps) {
       dpr={lowPower ? 1 : [1, 1.5]}
       camera={{ position: [0, 5, 40], fov: isMobile ? 52 : 34, near: 0.1, far: 120 }}
       gl={{ antialias: false, powerPreference: "high-performance" }}
-      // pan-y: o dedo rola a página. No configurador o dedo gira o carro e dá zoom.
+      // pan-y: o dedo rola a página na vertical (e gira o carro na horizontal).
+      // No modo cinema a página fica travada.
       style={{ touchAction: configIndex === null ? "pan-y" : "none" }}
       onCreated={({ camera }) => camera.layers.enable(DETAIL_LAYER)}
     >
@@ -113,13 +115,21 @@ export default function StageCanvas(props: StageCanvasProps) {
         <LightBeams isMobile={isMobile} />
         <Wordmark started={started} />
         <HeroCars isMobile={isMobile} started={started} />
-        <ShowroomBays isMobile={isMobile} configs={configs} configIndex={configIndex} />
+        <ShowroomBays isMobile={isMobile} configs={configs} spinIndex={configIndex ?? spinIndex} />
         <ReadySignal onReady={handleCompiled} />
       </Suspense>
 
-      <CameraRig isMobile={isMobile} started={started} configIndex={configIndex} />
+      <CameraRig isMobile={isMobile} started={started} spinIndex={spinIndex} configIndex={configIndex} />
 
       <EffectComposer multisampling={lowPower ? 0 : isMobile ? 2 : 4}>
+        {/* Sombra de contato (oclusão de ambiente): escurece onde as peças se encostam,
+            como embaixo do carro, entre as rodas e a carroceria e nas grades.
+            É o que tira a cara de "plástico" do 3D. Só no computador (no celular pesa). */}
+        {!isMobile && !lowPower ? (
+          <N8AO halfRes quality="performance" aoRadius={0.6} distanceFalloff={0.5} intensity={2.2} />
+        ) : (
+          <></>
+        )}
         <Bloom mipmapBlur luminanceThreshold={1} intensity={isMobile ? 0.7 : 0.9} />
         {/* Bordas da tela um pouco mais escuras: o olho vai para o meio, como no cinema */}
         <Vignette offset={0.3} darkness={0.55} />

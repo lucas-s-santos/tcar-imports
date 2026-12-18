@@ -1,5 +1,5 @@
 import type { Car } from "@/lib/cars";
-import type { CarConfig } from "@/lib/configurator";
+import { paintHex, paintName, type CarConfig } from "@/lib/configurator";
 import ConceptBadge from "@/components/ConceptBadge";
 
 type CinemaOverlayProps = {
@@ -12,7 +12,7 @@ type CinemaOverlayProps = {
 // Por cima do 3D no modo cinema: faixas pretas (formato de cinema), o nome do carro,
 // a cor atual e o crédito do modelo. Clicar em qualquer lugar sai do modo.
 export default function CinemaOverlay({ car, config, isMobile, onExit }: CinemaOverlayProps) {
-  const color = car.colors[config.color];
+  const color = { name: paintName(car, config), hex: paintHex(car, config) };
 
   return (
     <div className="absolute inset-0">
@@ -48,11 +48,6 @@ export default function CinemaOverlay({ car, config, isMobile, onExit }: CinemaO
             <span className="size-3 rounded-full border border-white/30" style={{ backgroundColor: color.hex }} />
             {color.name}
           </p>
-          {car.credit && (
-            <p className="text-[10px] text-white/40">
-              Modelo 3D: &quot;{car.credit.title}&quot; por {car.credit.author} (CC BY 4.0)
-            </p>
-          )}
         </div>
       </div>
     </div>

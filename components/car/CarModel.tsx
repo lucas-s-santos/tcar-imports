@@ -31,6 +31,10 @@ const DETAIL_SIZE = 1.2; // metros: peças menores que isso (raio) não aparecem
 const HEADLIGHT_NAMES = /front_light\.|headlight|lighta_material|m4xnme_lights|highbeam|m_emitter/i;
 const HEADLIGHT_ON = 3; // brilho do farol aceso (acima de 1, o bloom faz brilhar)
 
+// Vidros das janelas (cada modelo chama de um jeito). Viram um vidro escuro que reflete
+// o estúdio; a película (Original, Fumê, Black) muda o quanto ele escurece.
+const WINDOW_NAMES = /glass_windows|^windows$|^glass$|window_material|^m_glass(clear|side|dark)$|^m4xnme_glassclear$/i;
+
 // Aros e pinças: no Blender, cada modelo ganhou um material "Rim" (aro) e um "Caliper"
 // (pinça de freio). Veja scripts/modelos/separar-rodas.py.
 const RIM_NAME = /^rim/i;
@@ -102,7 +106,7 @@ function makePaint(original: Material, uniforms: PaintUniforms) {
     metalness: 0.55,
     roughness: 0.3,
     clearcoat: 1,
-    clearcoatRoughness: 0.05,
+    clearcoatRoughness: 0.03,
     normalMap: source.normalMap ?? null,
     aoMap: source.aoMap ?? null,
   });
@@ -150,6 +154,20 @@ function makePaint(original: Material, uniforms: PaintUniforms) {
   // Todas as pinturas usam o mesmo shader: o three.js compila uma vez só.
   paint.customProgramCacheKey = () => "paint-with-stripes";
   return paint;
+}
+
+// Vidro da janela: escuro, liso e transparente, refletindo bastante o estúdio.
+function makeWindow(original: Material) {
+  return new MeshPhysicalMaterial({
+    name: original.name,
+    color: "#07090b",
+    metalness: 0,
+    roughness: 0.03,
+    transparent: true,
+    opacity: 0.32,
+    envMapIntensity: 2.2,
+    depthWrite: false, // o interior aparece através do vidro
+  });
 }
 
 // Vidro "de verdade" (transmission) obriga o three.js a desenhar a cena inteira
@@ -202,6 +220,8 @@ type CarModelProps = {
   url: string;
   color: string;
   stripes?: boolean;
+  stripeColor?: string | null; // null = automática (contrasta com a pintura)
+  tint?: number; // película: o quanto os vidros escurecem (0 a 1)
   headlights?: boolean;
   finish?: FinishMode; // brilhante, acetinado ou fosco
   rim?: PartFinish; // cor dos aros
@@ -216,6 +236,8 @@ export default function CarModel({
   url,
   color,
   stripes = false,
+  stripeColor = null,
+  tint = 0.32,
   headlights = true,
   finish = "gloss",
   rim = RIM_OPTIONS[0],
@@ -227,7 +249,7 @@ export default function CarModel({
 
   const { scale, offset } = fitCar(scene);
 
-  const { model, paints, lights, rims, calipers, uniforms } = useMemo(() => {
+  const { model, paints, lights, rims, calipers, windows, uniforms } = useMemo(() => {
     const uniforms: PaintUniforms = {
       uStripes: { value: 0 },
       uStripeColor: { value: new Color("#f2f2f2") },
@@ -239,6 +261,7 @@ export default function CarModel({
     const lights: MeshStandardMaterial[] = [];
     const rims: MeshStandardMaterial[] = [];
     const calipers: MeshStandardMaterial[] = [];
+    const windows: MeshPhysicalMaterial[] = [];
 
     // Troca um material do modelo pela versão deste carro (pintura, farol, aro ou pinça).
     function swap(material: Material) {
@@ -251,6 +274,11 @@ export default function CarModel({
         const part = makePart(material);
         calipers.push(part);
         return part;
+      }
+      if (WINDOW_NAMES.test(material.name)) {
+        const glass = makeWindow(material);
+        windows.push(glass);
+        return glass;
       }
       if (material.name.startsWith("Paint")) {
         const paint = makePaint(material, uniforms);
@@ -283,17 +311,26 @@ export default function CarModel({
       object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material);
     });
 
-    return { model, paints, lights, rims, calipers, uniforms };
+    return { model, paints, lights, rims, calipers, windows, uniforms };
   }, [scene, scale]);
 
   // Cor da pintura. Na primeira vez a cor entra direto; depois, a cor nova
   // passa pelo carro da frente para trás (veja makePaint).
   const painted = useRef(false);
+  const lastChange = useRef(0);
   useEffect(() => {
     if (paints.length === 0) return;
     const sweep = uniforms.uSweep;
 
-    if (painted.current) {
+    // Mudanças muito seguidas (arrastando a barra de cor) entram direto, sem a passada.
+    const now = performance.now();
+    const dragging = now - lastChange.current < 250;
+    lastChange.current = now;
+
+    if (dragging) {
+      gsap.killTweensOf(sweep);
+      gsap.set(sweep, { value: 1 });
+    } else if (painted.current) {
       // A cor que está na tela agora (mesmo no meio de outra troca) vira a "antiga".
       const onScreen = paints[0].color.clone().lerp(uniforms.uOldColor.value, 1 - sweep.value);
       uniforms.uOldColor.value.copy(onScreen);
@@ -301,8 +338,17 @@ export default function CarModel({
     }
     painted.current = true;
     paints.forEach((paint) => paint.color.set(color));
-    uniforms.uStripeColor.value.copy(stripeColorFor(color));
   }, [color, paints, uniforms]);
+
+  // Cor das faixas: a escolhida, ou automática (contrasta com a pintura).
+  useEffect(() => {
+    uniforms.uStripeColor.value.copy(stripeColor ? new Color(stripeColor) : stripeColorFor(color));
+  }, [stripeColor, color, uniforms]);
+
+  // Película dos vidros.
+  useEffect(() => {
+    gsap.to(windows, { opacity: tint, duration: 0.6, ease: "power2.inOut" });
+  }, [tint, windows]);
 
   // Acabamento: brilhante, acetinado ou fosco (muda reflexo e verniz aos poucos).
   useEffect(() => {

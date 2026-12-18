@@ -10,7 +10,8 @@ import { BAY_HOLD, FIRST_BAY_BLOCK, TUNNEL_END_Z, bayPoint, configView, stageScr
 type CameraRigProps = {
   isMobile: boolean;
   started: boolean; // o loader sumiu: roda a animação de entrada
-  configIndex: number | null; // vaga aberta no configurador (null = câmera segue a rolagem)
+  spinIndex: number | null; // vaga em que arrastar gira o carro (null = nenhuma)
+  configIndex: number | null; // vaga do modo cinema (null = câmera segue a rolagem)
 };
 
 type Pose = {
@@ -35,10 +36,10 @@ const TUNNEL_OUT = { position: new Vector3(0, 1.9, TUNNEL_END_Z + 1), look: new 
 const TUNNEL_OUT_AT = 1.6;
 
 // Como a câmera enquadra cada vaga (coordenadas locais da vaga, carro no 0,0,0).
-// Desktop: o carro fica à direita da tela e o painel de informações à esquerda.
-// Celular: o carro fica no alto e o painel embaixo.
+// Desktop: o carro fica no meio da tela, entre as informações (esquerda) e o configurador (direita).
+// Celular: o carro fica no alto e o configurador embaixo.
 type BayView = { position: [number, number, number]; look: [number, number, number] };
-const BAY_VIEW_DESKTOP: BayView = { position: [-1.8, 1.8, 11.5], look: [-2.4, 1.5, 0] };
+const BAY_VIEW_DESKTOP: BayView = { position: [0, 1.7, 9.6], look: [0, 1.15, 0] };
 const BAY_VIEW_MOBILE: BayView = { position: [0, 2.6, 14.5], look: [0, -1.4, 0] };
 
 // Configurador: a câmera gira em volta do carro (o carro também gira na plataforma).
@@ -89,18 +90,20 @@ const local = new Vector3();
 // 1. no hero: aproximação inicial, olhar em volta arrastando e seguir o mouse de leve;
 // 2. rolando a página: atravessa o túnel e visita as vagas do showroom;
 // 3. no configurador: arrastar gira o carro, rodinha/pinça dá zoom.
-export default function CameraRig({ isMobile, started, configIndex }: CameraRigProps) {
+export default function CameraRig({ isMobile, started, spinIndex, configIndex }: CameraRigProps) {
   const { camera, gl, pointer } = useThree();
   const path = useMemo(() => buildPath(isMobile), [isMobile]);
 
   const intro = useRef({ value: 1 }); // 1 = longe, 0 = no lugar
   const dragAngle = useRef(0);
 
-  // Os eventos do mouse precisam saber se o configurador está aberto.
+  // Os eventos do mouse precisam saber se está no modo cinema ou numa vaga.
   const configuring = useRef(false);
+  const spinning = useRef(false);
   useEffect(() => {
     configuring.current = configIndex !== null;
-  }, [configIndex]);
+    spinning.current = spinIndex !== null;
+  }, [configIndex, spinIndex]);
 
   // Animação de entrada.
   useEffect(() => {
@@ -128,6 +131,12 @@ export default function CameraRig({ isMobile, started, configIndex }: CameraRigP
       const dx = event.clientX - last.x;
       const dy = event.clientY - last.y;
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (!configuring.current && spinning.current) {
+        // Vaga do showroom: arrastar na horizontal gira o carro na plataforma.
+        configView.spin += dx * 0.008;
+        return;
+      }
 
       if (!configuring.current) {
         // Hero: olhar em volta (só na horizontal).

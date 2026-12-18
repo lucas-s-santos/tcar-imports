@@ -84,7 +84,7 @@ export default function FooterSection() {
             </div>
           </div>
 
-          {/* Quem dirige: cada carro, com o crédito do modelo 3D embaixo (CC BY 4.0) */}
+          {/* Quem dirige */}
           <p className="mt-6 text-[11px] font-semibold text-white/60">Escolha quem passa</p>
           <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/10 pt-3 sm:grid-cols-5">
             {cars.map((car, index) => (
@@ -96,67 +96,22 @@ export default function FooterSection() {
                 >
                   {car.wallName}
                 </button>
-                {car.credit && (
-                  <a
-                    href={car.credit.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block text-[10px] text-white/40 hover:text-white/80"
-                  >
-                    Modelo 3D por {car.credit.author}
-                  </a>
-                )}
               </li>
             ))}
           </ul>
         </div>
       </div>
 
-      {/* Créditos e avisos */}
-      <div className="mx-auto grid max-w-[1400px] gap-8 border-t border-white/10 px-5 py-10 text-[12px] leading-relaxed text-white/45 md:grid-cols-[auto_1fr_1fr] md:gap-14 md:px-10">
-        <div>
+      {/* Rodapé: logo, selo de conceito e um aviso curto.
+          Os créditos dos modelos 3D (CC BY 4.0) voltam aqui antes de publicar. */}
+      <div className="mx-auto flex max-w-[1400px] flex-col gap-6 border-t border-white/10 px-5 py-10 text-[12px] text-white/45 md:flex-row md:items-center md:justify-between md:px-10">
+        <div className="flex items-center gap-5">
           <Logo className="text-2xl" />
-          <ConceptBadge className="mt-4" />
+          <ConceptBadge />
         </div>
-        <p>
-          TCAR Concept é um redesign conceito, não oficial, do site da TCAR Imports (Tatuapé, São Paulo), feito por
-          Lucas Silva para portfólio. Não tem ligação com a loja nem com as fabricantes. Marcas e nomes dos carros
-          pertencem aos seus donos; nenhum logo oficial foi usado. Os números vêm das fichas técnicas divulgadas pelas
-          fabricantes: confira com elas antes de usar.
+        <p className="max-w-md">
+          Redesign conceito para portfólio, sem ligação com a TCAR Imports nem com as fabricantes. © 2026 Lucas Silva
         </p>
-        <div>
-          <p>
-            Modelos 3D do Sketchfab, sob licença{" "}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/deed.pt-br"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-2 hover:text-white"
-            >
-              CC BY 4.0
-            </a>
-            . Para o site, foram simplificados, comprimidos e ganharam pintura nova:
-          </p>
-          <ul className="mt-2 grid gap-1">
-            {cars.map(
-              (car) =>
-                car.credit && (
-                  <li key={car.id}>
-                    <a
-                      href={car.credit.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline-offset-2 hover:text-white hover:underline"
-                    >
-                      “{car.credit.title}”
-                    </a>{" "}
-                    por {car.credit.author}
-                  </li>
-                ),
-            )}
-          </ul>
-          <p className="mt-4 text-white/30">© 2026 Lucas Silva</p>
-        </div>
       </div>
     </footer>
   );

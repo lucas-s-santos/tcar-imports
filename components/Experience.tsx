@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { cars } from "@/lib/cars";
 import { startCinema } from "@/lib/cinema";
-import { DEFAULT_CONFIG, onConfiguratorRequest, type CarConfig } from "@/lib/configurator";
+import { DEFAULT_CONFIG, onConfiguratorRequest, paintHex, type CarConfig } from "@/lib/configurator";
 import { jumpToSection, lockScroll, scrollToSection } from "@/lib/scroll";
 import { DEFAULT_VIEW, bayFocus, configView, stageScroll } from "@/lib/stage";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -31,9 +31,8 @@ export default function Experience({ started, onProgress, onSceneReady }: Experi
   const [inView, setInView] = useState(true);
   const [focus, setFocus] = useState({ index: 0, visible: false, inShowroom: false });
 
-  // Configurador: escolhas de cada carro e se ele está aberto (na vaga em foco).
+  // Configurador: as escolhas de cada carro.
   const [configs, setConfigs] = useState<CarConfig[]>(() => cars.map(() => DEFAULT_CONFIG));
-  const [configuring, setConfiguring] = useState(false);
   const [cinema, setCinema] = useState(false); // modo cinema: só o carro na tela, câmera sozinha
 
   // O 3D só desenha enquanto o cenário está na tela. Fora dela, a rolagem fica leve.
@@ -88,23 +87,17 @@ export default function Experience({ started, onProgress, onSceneReady }: Experi
   // A câmera acompanha a rolagem e atravessa o corredor no caminho.
   const enterShowroom = useCallback(() => scrollToSection(`vaga-${cars[0].id}`, 3.5), []);
 
-  // ---------- Configurador ----------
+  // ---------- Configurador (na vaga) ----------
 
-  // Abre na vaga em foco: trava a rolagem e a câmera passa a girar em volta do carro.
-  const openConfigurator = useCallback(() => {
+  // Vaga em que o carro gira quando o usuário arrasta: a que a câmera está visitando.
+  const spinIndex = focus.inShowroom && focus.visible ? focus.index : null;
+
+  // Chegou em outra vaga: o carro novo começa na pose de 3/4.
+  useEffect(() => {
     gsap.set(configView, DEFAULT_VIEW);
-    lockScroll(true);
-    setConfiguring(true);
-  }, []);
+  }, [focus.index]);
 
-  const closeConfigurator = useCallback(() => {
-    gsap.to(configView, { ...DEFAULT_VIEW, duration: 0.8, ease: "power2.inOut" });
-    lockScroll(false);
-    setConfiguring(false);
-    setCinema(false);
-  }, []);
-
-  // Muda uma escolha (cor, faixas, parede, faróis) do carro em foco.
+  // Muda uma escolha (cor, aros, vidros, faixas...) do carro em foco.
   const changeConfig = useCallback(
     (changes: Partial<CarConfig>) => {
       setConfigs((current) =>
@@ -114,58 +107,45 @@ export default function Experience({ started, onProgress, onSceneReady }: Experi
     [focus.index],
   );
 
-  // Anterior/próximo: pula a página para a vaga do outro carro (a câmera voa até lá).
-  const goToCar = useCallback(
-    (step: number) => {
-      const next = (focus.index + step + cars.length) % cars.length;
-      gsap.set(configView, DEFAULT_VIEW);
-      jumpToSection(`vaga-${cars[next].id}`);
-    },
-    [focus.index],
-  );
-
-  // Pedido de outra seção (ex.: clique na coleção): pula para a vaga do carro
-  // e abre o configurador quando a página já estiver lá.
+  // Pedido de outra seção (ex.: clique na coleção): pula para a vaga do carro.
   useEffect(
-    () =>
-      onConfiguratorRequest((carIndex) => {
-        jumpToSection(`vaga-${cars[carIndex].id}`);
-        requestAnimationFrame(() => requestAnimationFrame(openConfigurator));
-      }),
-    [openConfigurator],
+    () => onConfiguratorRequest((carIndex) => jumpToSection(`vaga-${cars[carIndex].id}`)),
+    [],
   );
-
-  // Esc sai do modo cinema; se ele não estiver ligado, fecha o configurador.
-  useEffect(() => {
-    if (!configuring) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (cinema) setCinema(false);
-      else closeConfigurator();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [configuring, cinema, closeConfigurator]);
 
   // ---------- Modo cinema ----------
 
-  // Liga: a câmera passeia sozinha e o header some (o CSS lê o data-cinema do <html>).
+  // Liga: trava a rolagem, a câmera passeia sozinha em volta do carro e o header some
+  // (o CSS lê o data-cinema do <html>). Desliga: tudo volta.
   useEffect(() => {
     if (!cinema) return;
+    lockScroll(true);
     const stopCinema = startCinema();
     document.documentElement.dataset.cinema = "";
     return () => {
       stopCinema();
+      lockScroll(false);
       delete document.documentElement.dataset.cinema;
     };
   }, [cinema]);
 
-  // A cada 4 segundos, a próxima cor da pintura (a troca passa pelo carro).
+  // Esc sai do modo cinema.
+  useEffect(() => {
+    if (!cinema) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setCinema(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cinema]);
+
+  // A cada 4 segundos, a próxima cor oficial (a troca passa pelo carro).
   useEffect(() => {
     if (!cinema) return;
     const timer = window.setInterval(() => {
-      const colorCount = cars[focus.index].colors.length;
-      changeConfig({ color: (configs[focus.index].color + 1) % colorCount });
+      const car = cars[focus.index];
+      const current = car.colors.findIndex((color) => color.hex === paintHex(car, configs[focus.index]));
+      changeConfig({ paint: car.colors[(current + 1) % car.colors.length].hex });
     }, 4000);
     return () => window.clearInterval(timer);
   }, [cinema, focus.index, configs, changeConfig]);
@@ -174,9 +154,9 @@ export default function Experience({ started, onProgress, onSceneReady }: Experi
     <div ref={wrapperRef} className="relative">
       {/* Cenário 3D: ocupa a altura toda, mas fica grudado no topo da tela */}
       <div className="absolute inset-0">
-        {/* "Arraste" no cursor: no hero (olhar em volta) e no configurador (girar o carro) */}
+        {/* Texto no cursor: no hero "Arraste" (olhar em volta), na vaga "Girar" (o carro) */}
         <div
-          data-cursor={configuring || !focus.inShowroom ? "Arraste" : undefined}
+          data-cursor={!focus.inShowroom ? "Arraste" : spinIndex !== null && !cinema ? "Girar" : undefined}
           className="sticky top-0 h-svh w-full overflow-hidden"
         >
           <Stage
@@ -187,7 +167,8 @@ export default function Experience({ started, onProgress, onSceneReady }: Experi
             onReady={onSceneReady}
             onEnter={enterShowroom}
             configs={configs}
-            configIndex={configuring ? focus.index : null}
+            spinIndex={spinIndex}
+            configIndex={cinema ? focus.index : null}
           />
           <div
             ref={shadeRef}
@@ -203,14 +184,9 @@ export default function Experience({ started, onProgress, onSceneReady }: Experi
         panelVisible={focus.visible}
         navVisible={focus.inShowroom}
         configs={configs}
-        configuring={configuring}
         cinema={cinema}
         onCinema={setCinema}
-        onConfigure={openConfigurator}
-        onCloseConfigurator={closeConfigurator}
         onChangeConfig={changeConfig}
-        onPrevious={() => goToCar(-1)}
-        onNext={() => goToCar(1)}
       />
     </div>
   );

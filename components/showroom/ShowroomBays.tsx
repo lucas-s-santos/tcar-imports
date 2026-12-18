@@ -9,11 +9,11 @@ import HallLights from "./HallLights";
 type ShowroomBaysProps = {
   isMobile: boolean;
   configs: CarConfig[]; // escolhas do configurador, uma por carro
-  configIndex: number | null; // vaga aberta no configurador (null = nenhuma)
+  spinIndex: number | null; // vaga em que o carro segue o arrastar (null = nenhuma)
 };
 
 // O salão depois do túnel: luzes do teto e uma vaga por carro.
-export default function ShowroomBays({ isMobile, configs, configIndex }: ShowroomBaysProps) {
+export default function ShowroomBays({ isMobile, configs, spinIndex }: ShowroomBaysProps) {
   return (
     <group>
       <HallLights />
@@ -24,7 +24,7 @@ export default function ShowroomBays({ isMobile, configs, configIndex }: Showroo
           index={index}
           isMobile={isMobile}
           config={configs[index]}
-          configuring={configIndex === index}
+          spinning={spinIndex === index}
         />
       ))}
       <BayLight />

@@ -29,17 +29,16 @@ Abra http://localhost:3000.
 
 Os arquivos finais ficam em `public/models/`. Os originais do Sketchfab (pesados) não vão para o repositório: ficam em `modelos-originais/`, que está no `.gitignore`.
 
-1. **Simplificação** dos originais para ~150-180 mil triângulos e texturas WebP 1024 (`modelos-originais/otimizados-v1/`).
-2. **Blender**: `scripts/modelos/separar-rodas.py` dá o mesmo nome às peças em todos os carros (`Rim` = aro, `Caliper` = pinça de freio), para o configurador poder pintar cada uma. Quando o aro vem misturado com o pneu ou com a carroceria, o script separa pela posição dentro da roda.
-   ```bash
-   blender -b --factory-startup --python scripts/modelos/separar-rodas.py -- modelos-originais/otimizados-v1 modelos-originais/rodas-separadas
-   ```
-3. **Otimização final**: `scripts/modelos/otimizar.mjs` junta materiais simples numa paleta (menos chamadas de desenho por frame) e comprime com Draco.
-   ```bash
-   node scripts/modelos/otimizar.mjs public/models modelos-originais/rodas-separadas/*.glb
-   ```
+Os carros usam a malha original, em alta qualidade (de 180 mil a 640 mil triângulos cada).
 
-A pintura de todos os modelos se chama `Paint` (o Revuelto tem também `Paint_2`).
+1. **Blender**: `scripts/modelos/separar-rodas.py` abre os originais e dá o mesmo nome às peças em todos os carros (`Paint` = pintura, `Rim` = aro, `Caliper` = pinça de freio), para o configurador poder pintar cada uma. Quando o aro vem misturado com o pneu ou com a carroceria, o script separa pela posição dentro da roda. Também tira o que não é carro (o Senna veio com um fundo de estúdio).
+   ```bash
+   blender -b --factory-startup --python scripts/modelos/separar-rodas.py -- modelos-originais modelos-originais/hd-preparados
+   ```
+2. **Otimização final**: `scripts/modelos/otimizar.mjs` tira só os triângulos que não aparecem (erro de meio milímetro, e nunca na pintura nem nos aros), passa as texturas para WebP 2048, junta materiais simples numa paleta (menos chamadas de desenho por frame) e comprime com Draco.
+   ```bash
+   node scripts/modelos/otimizar.mjs public/models modelos-originais/hd-preparados/*.glb
+   ```
 
 ## Créditos dos modelos 3D (CC BY 4.0)
 

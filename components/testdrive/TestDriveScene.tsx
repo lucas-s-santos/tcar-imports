@@ -50,7 +50,7 @@ export default function TestDriveScene({ active, colorIndex, isMobile }: TestDri
             }}
             position={[parkedX(index, firstActive), 0, 0]}
           >
-            <Car car={car} config={{ ...DEFAULT_CONFIG, color: index === active ? colorIndex : 0 }} />
+            <Car car={car} config={{ ...DEFAULT_CONFIG, paint: car.colors[index === active ? colorIndex : 0].hex }} />
             <CarShadow />
           </group>
         ))}

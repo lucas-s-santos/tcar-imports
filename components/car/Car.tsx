@@ -3,7 +3,15 @@
 import type { Material } from "three";
 import type { ThreeElements } from "@react-three/fiber";
 import type { Car as CarData } from "@/lib/cars";
-import { CALIPER_OPTIONS, DEFAULT_CONFIG, RIM_OPTIONS, type CarConfig } from "@/lib/configurator";
+import {
+  CALIPER_OPTIONS,
+  DEFAULT_CONFIG,
+  RIM_OPTIONS,
+  STRIPE_OPTIONS,
+  TINT_OPTIONS,
+  paintHex,
+  type CarConfig,
+} from "@/lib/configurator";
 import CarModel from "./CarModel";
 import CarPlaceholder from "./CarPlaceholder";
 
@@ -15,7 +23,7 @@ type CarProps = ThreeElements["group"] & {
 
 // Mostra o modelo 3D do carro, ou o placeholder se o .glb ainda não existe.
 export default function Car({ car, config = DEFAULT_CONFIG, materialOverride, ...groupProps }: CarProps) {
-  const color = car.colors[config.color].hex;
+  const color = paintHex(car, config);
 
   return (
     <group {...groupProps}>
@@ -24,6 +32,8 @@ export default function Car({ car, config = DEFAULT_CONFIG, materialOverride, ..
           url={car.model}
           color={color}
           stripes={config.stripes}
+          stripeColor={STRIPE_OPTIONS[config.stripeColor].hex}
+          tint={TINT_OPTIONS[config.tint].opacity}
           headlights={config.headlights}
           finish={config.finish}
           rim={RIM_OPTIONS[config.rim]}

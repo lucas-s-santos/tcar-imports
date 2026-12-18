@@ -66,10 +66,10 @@ type BayProps = {
   index: number;
   isMobile: boolean;
   config: CarConfig;
-  configuring: boolean; // esta vaga está aberta no configurador
+  spinning: boolean; // o carro desta vaga segue o arrastar (configView.spin)
 };
 
-export default function Bay({ car, index, isMobile, config, configuring }: BayProps) {
+export default function Bay({ car, index, isMobile, config, spinning }: BayProps) {
   const group = useRef<Group>(null);
   const turntable = useRef<Group>(null);
   const wallMaterial = useRef<MeshBasicMaterial>(null);
@@ -93,7 +93,7 @@ export default function Bay({ car, index, isMobile, config, configuring }: BayPr
 
   // Nome grande na parede: quanto mais letras, menor a fonte, para caber na largura
   // (no celular a tela é estreita, então o nome ocupa menos parede).
-  const textWidth = isMobile ? 7 : 9.2;
+  const textWidth = isMobile ? 7 : 6.6;
   const fontSize = Math.min(2.4, textWidth / (car.wallName.length * 0.95));
 
   useFrame(({ camera }, delta) => {
@@ -107,14 +107,14 @@ export default function Bay({ car, index, isMobile, config, configuring }: BayPr
     textMaterial.current?.color.copy(text).multiplyScalar(lit);
     bayWallColors[index] = wall;
 
-    // Plataforma giratória: no configurador segue o arrastar/botões; fora dele volta ao lugar.
+    // Plataforma giratória: na vaga em foco segue o arrastar/botões; nas outras volta ao lugar.
     const table = turntable.current!;
-    if (!configuring) {
+    if (!spinning) {
       // Se o carro deu várias voltas (modo cinema), descontamos as voltas inteiras:
       // ele volta pelo caminho mais curto, em vez de desfazer todas elas.
       table.rotation.y = MathUtils.euclideanModulo(table.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
     }
-    const spin = configuring ? configView.spin : 0;
+    const spin = spinning ? configView.spin : 0;
     const smooth = 1 - Math.exp(-8 * delta);
     table.rotation.y = MathUtils.lerp(table.rotation.y, spin, smooth);
   });
@@ -145,7 +145,7 @@ export default function Bay({ car, index, isMobile, config, configuring }: BayPr
 
       <Text
         font="/fonts/archivo-expanded-800.woff"
-        position={[0, WALL_HEIGHT - 0.9, WALL_Z + 0.02]}
+        position={[0, WALL_HEIGHT - 1.25, WALL_Z + 0.02]}
         fontSize={fontSize}
         letterSpacing={-0.03}
         anchorX="center"

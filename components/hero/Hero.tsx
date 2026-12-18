@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import ConceptBadge from "@/components/ConceptBadge";
-import ModelCredits from "@/components/ModelCredits";
 import { cars } from "@/lib/cars";
 
 type HeroProps = {
@@ -86,7 +85,6 @@ export default function Hero({ started, isMobile, onEnter }: HeroProps) {
                 </span>
               ))}
             </p>
-            <ModelCredits className="mt-2 max-w-xl" />
           </div>
 
           <div data-reveal className="flex flex-col gap-3 opacity-0 md:items-end">

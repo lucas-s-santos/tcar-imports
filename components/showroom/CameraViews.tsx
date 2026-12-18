@@ -16,13 +16,16 @@ function nearestSpin(target: number, current: number) {
   return target + Math.round((current - target) / turn) * turn;
 }
 
-// Botões de câmera do configurador (3/4, frente, lado, trás, topo).
-// A transição é feita pelo GSAP animando o objeto configView, que a câmera lê a cada frame.
+// Na vaga, a câmera fica parada: a vista de cima não faz sentido aqui.
+const VIEWS = CAMERA_VIEWS.filter((view) => view.label !== "Topo");
+
+// Botões de vista do carro na vaga (3/4, frente, lado, trás): giram o carro na plataforma.
+// A transição é feita pelo GSAP animando o objeto configView, que o carro lê a cada frame.
 export default function CameraViews({ isMobile }: CameraViewsProps) {
   const [active, setActive] = useState(0);
 
   function goTo(index: number) {
-    const view = CAMERA_VIEWS[index];
+    const view = VIEWS[index];
     setActive(index);
     gsap.to(configView, {
       spin: nearestSpin(view.spin, configView.spin),
@@ -36,7 +39,7 @@ export default function CameraViews({ isMobile }: CameraViewsProps) {
   return (
     <div className="pointer-events-auto flex flex-col gap-2">
       <div className="flex gap-1 rounded-full border border-white/10 bg-ink/70 p-1 backdrop-blur-md">
-        {CAMERA_VIEWS.map((view, index) => (
+        {VIEWS.map((view, index) => (
           <button
             key={view.label}
             type="button"
@@ -50,9 +53,7 @@ export default function CameraViews({ isMobile }: CameraViewsProps) {
           </button>
         ))}
       </div>
-      <p className="px-2 text-[11px] text-white/45">
-        {isMobile ? "Arraste para girar · pinça para aproximar" : "Arraste para girar · rodinha para aproximar"}
-      </p>
+      {isMobile && <p className="px-2 text-[11px] text-white/45">Arraste o carro para girar</p>}
     </div>
   );
 }

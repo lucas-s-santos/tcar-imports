@@ -1,6 +1,7 @@
-# Separa rodas e pinças de freio dos carros, para o configurador poder pintar cada parte.
+# Prepara os carros originais do Sketchfab para o configurador poder pintar cada parte.
 #
 # Cada modelo do Sketchfab chama essas peças de um jeito. Este script deixa todos iguais:
+#   "Paint"   = pintura da carroceria
 #   "Rim"     = aro da roda
 #   "Caliper" = pinça de freio
 # A aparência original de cada peça é mantida (só o nome muda); quem troca a cor é o site.
@@ -8,7 +9,7 @@
 # Uso (no terminal, sem abrir a interface do Blender):
 #   blender -b --factory-startup --python scripts/modelos/separar-rodas.py -- <pasta de entrada> <pasta de saída>
 #
-# A entrada são os .glb já simplificados (modelos-originais/otimizados-v1). Depois rode
+# A entrada são os .glb originais, sem simplificar (modelos-originais). Depois rode
 # scripts/modelos/otimizar.mjs na pasta de saída para comprimir e gerar os arquivos de public/models.
 
 import sys
@@ -16,17 +17,44 @@ import bpy
 import bmesh
 from mathutils import Vector
 
-# Para cada carro: quais materiais são aro e pinça.
+# Para cada carro: o arquivo original e quais materiais são pintura, aro e pinça.
 # "misturado" = material que tem o aro junto com outra coisa (pneu ou peças da carroceria).
 #   Nesse caso o script mede cada pedaço da malha e decide pela posição: dentro da roda
 #   e perto do centro = aro; na borda (pneu) ou fora da roda (carroceria) = fica como está.
 # "pneu" = material usado só para achar onde ficam as 4 rodas.
+# "remover" = objetos que não fazem parte do carro.
+# "pintura" usa o nome exato (outros materiais começam igual, ex.: EXT_Carpaint_Plastic).
 CARROS = {
-    "911-gt3": {"aro": ["EXT_Rim"], "pinca": ["Brake_Caliper", "EXT_caliper_AT"]},
-    "revuelto": {"aro": ["M_WheelRim"], "pinca": ["M_Caliper"]},
-    "senna": {"misturado": "wire_162162162", "pneu": "wire_162162162", "pinca": ["wire_135006006"]},
-    "m4": {"misturado": "M4xNME_Black", "pneu": "Scene_-_Root", "pinca": ["amdb11_caliper"]},
+    "911-gt3": {
+        "arquivo": "porsche_911_gt3.glb",
+        "pintura": ["EXT_Carpaint.004"],
+        "aro": ["EXT_Rim"],
+        "pinca": ["Brake_Caliper", "EXT_caliper_AT"],
+    },
+    "revuelto": {
+        "arquivo": "lamborghini_revuelto.glb",
+        "pintura": ["car_paint_v3_03", "M_CarPaint"],
+        "aro": ["M_WheelRim"],
+        "pinca": ["M_Caliper"],
+    },
+    "senna": {
+        "arquivo": "mclaren-senna_free.glb",
+        "remover": ["Object_45"],  # o "estúdio" (fundo curvo de 20 m) que veio junto no arquivo
+        "pintura": ["BodyPaint"],
+        "misturado": "wire_162162162",
+        "pneu": "wire_162162162",
+        "pinca": ["wire_135006006"],
+    },
+    "m4": {
+        "arquivo": "bmw_m4_csl_2023.glb",
+        "pintura": ["M4xNME_Paint"],
+        "misturado": "M4xNME_Black",
+        "pneu": "Scene_-_Root",
+        "pinca": ["amdb11_caliper"],
+    },
     "sf90": {
+        "arquivo": "2023_ferrari_sf90_xx_stradale.glb",
+        "pintura": ["Ferrari_SF90XXStradale_2024Paint_Material"],
         "misturado": "Ferrari_SF90XXStradale_2024_Wheel1A",
         "pneu": "Ferrari_SF90XXStradale_2024_Wheel1A",
         "pinca": ["Ferrari_SF90XXStradale_2024_Callipers"],
@@ -126,6 +154,28 @@ def separar_misturado(prefixo, rodas):
         malha.free()
 
 
+def e_pintura(nome, nomes):
+    """O nome é um dos da lista, ou uma cópia dele que o Blender numerou (ex.: "BodyPaint.001").
+    O glTF permite dois materiais com o mesmo nome; o Blender renomeia o segundo assim."""
+    for original in nomes:
+        resto = nome[len(original) + 1 :]
+        if nome == original or (nome.startswith(original + ".") and resto.isdigit()):
+            return True
+    return False
+
+
+def nomear_pintura(nomes):
+    """Os materiais com esses nomes (e as cópias numeradas) viram um só, chamado "Paint"."""
+    pintura = bpy.data.materials[nomes[0]]
+    for objeto in bpy.context.scene.objects:
+        if objeto.type != "MESH":
+            continue
+        for slot in objeto.material_slots:
+            if slot.material and e_pintura(slot.material.name, nomes):
+                slot.material = pintura
+    pintura.name = "Paint"
+
+
 def juntar_materiais(prefixos, nome):
     """O primeiro material com esses nomes vira o material "nome", e as outras peças passam a usá-lo."""
     novo = next(m for m in bpy.data.materials if comeca_com(m.name, prefixos))
@@ -141,18 +191,21 @@ def juntar_materiais(prefixos, nome):
 def preparar(entrada, saida, regras):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=entrada)
+    for nome in regras.get("remover", []):
+        bpy.data.objects.remove(bpy.data.objects[nome])
 
     if "misturado" in regras:
         separar_misturado(regras["misturado"], achar_rodas(regras["pneu"]))
     else:
         juntar_materiais(regras["aro"], "Rim")
     juntar_materiais(regras["pinca"], "Caliper")
+    nomear_pintura(regras["pintura"])
 
     bpy.ops.export_scene.gltf(filepath=saida, export_format="GLB", export_image_format="AUTO")
-    print(f"OK {saida}: aro {len(faces_do_material('Rim'))} faces, pinça {len(faces_do_material('Caliper'))} faces")
+    print(f"OK {saida}: pintura {len(faces_do_material('Paint'))}, aro {len(faces_do_material('Rim'))}, pinça {len(faces_do_material('Caliper'))} faces")
 
 
 argumentos = sys.argv[sys.argv.index("--") + 1 :]
 pasta_entrada, pasta_saida = argumentos[0], argumentos[1]
 for nome, regras in CARROS.items():
-    preparar(f"{pasta_entrada}/{nome}.glb", f"{pasta_saida}/{nome}.glb", regras)
+    preparar(f"{pasta_entrada}/{regras['arquivo']}", f"{pasta_saida}/{nome}.glb", regras)
